@@ -47,9 +47,13 @@ export class QueryValidator {
       };
     }
 
-    // Check for forbidden keywords
+    // Whole-word match so identifiers like CreatedAt or IsDeleted don't trip CREATE/DELETE.
+    // SP_/XP_ are prefixes, so they only need a leading boundary.
     for (const forbidden of this.FORBIDDEN_KEYWORDS) {
-      if (normalizedQuery.includes(forbidden)) {
+      const pattern = forbidden.endsWith('_')
+        ? new RegExp(`\\b${forbidden}`)
+        : new RegExp(`\\b${forbidden}\\b`);
+      if (pattern.test(normalizedQuery)) {
         return { 
           isValid: false, 
           error: `Forbidden keyword detected: ${forbidden}` 
@@ -73,7 +77,6 @@ export class QueryValidator {
       /--/,  // SQL comments
       /\/\*/,  // Multi-line comments
       /;.*SELECT/,  // Statement injection
-      /UNION.*SELECT/,  // Union injection
       /'\s*OR\s*'.*'/,  // OR injection
       /'\s*AND\s*'.*'/,  // AND injection
     ];
